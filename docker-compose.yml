@@ -1,0 +1,39 @@
+x-app: &app
+  build: .
+  environment:
+    PRICECAST_DATABASE_URL: postgresql://pricecast:pricecast@db:5432/pricecast
+    PRICECAST_ADMIN_TOKEN: ${PRICECAST_ADMIN_TOKEN:-change-me}
+  depends_on:
+    db: {condition: service_healthy}
+
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_USER: pricecast, POSTGRES_PASSWORD: pricecast, POSTGRES_DB: pricecast}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pricecast"]
+      interval: 3s
+      retries: 20
+  bootstrap:  # one-shot: schema + committed snapshot + first training run
+    <<: *app
+    command: sh -c "pricecast ingest && pricecast train"
+    restart: "no"
+  api:
+    <<: *app
+    command: pricecast serve
+    ports: ["8000:8000"]
+  scheduler:  # daily ingest/monitor, weekly champion-challenger retrain
+    <<: *app
+    command: pricecast schedule
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    volumes: [./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro]
+    ports: ["9090:9090"]
+  grafana:
+    image: grafana/grafana:11.2.0
+    environment: {GF_AUTH_ANONYMOUS_ENABLED: "true", GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer}
+    volumes: [./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro, ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro]
+    ports: ["3000:3000"]
+
+volumes: {pgdata: {}}
