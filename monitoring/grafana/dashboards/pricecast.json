@@ -1,0 +1,12 @@
+{"title": "PriceCast", "uid": "pricecast", "schemaVersion": 39, "refresh": "1m",
+ "panels": [
+  {"id": 1, "type": "timeseries", "title": "Recent mean abs log error (champion)", "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+   "datasource": {"type": "prometheus", "uid": "prom"},
+   "targets": [{"expr": "pricecast_recent_abs_log_error", "legendFormat": "{{series}} h={{horizon}}"}]},
+  {"id": 2, "type": "stat", "title": "Drift flag (1 = error left historical band)", "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+   "datasource": {"type": "prometheus", "uid": "prom"},
+   "targets": [{"expr": "pricecast_drift_flag", "legendFormat": "{{series}} h={{horizon}}"}]},
+  {"id": 3, "type": "timeseries", "title": "Forecast requests / s", "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+   "datasource": {"type": "prometheus", "uid": "prom"},
+   "targets": [{"expr": "sum by (series) (rate(pricecast_forecast_requests_total[5m]))"}]}
+ ]}
